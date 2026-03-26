@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AeroMarket — Heat Map Aérospatiale</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f8f7f4;
+    --surface: #ffffff;
+    --border: #e8e6e0;
+    --border-strong: #ccc9c0;
+    --text: #1a1917;
+    --text-muted: #7a7670;
+    --text-faint: #b0ada6;
+    --accent: #1a1917;
+    --green-dark: #1a4731;
+    --green-mid: #2d7a4f;
+    --green-light: #a8d5b5;
+    --red-dark: #6b1a1a;
+    --red-mid: #c03030;
+    --red-light: #f0a0a0;
+    --neutral: #8c8880;
+    --font-sans: 'DM Sans', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+    --radius: 6px;
+    --radius-lg: 10px;
+  }
+
+  html { font-size: 15px; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-weight: 400;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+
+  /* NAV */
+  nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(248,247,244,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+  }
+  .nav-logo {
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .nav-logo-mark {
+    width: 22px; height: 22px;
+    background: var(--text);
+    border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .nav-logo-mark svg { width: 12px; height: 12px; fill: var(--bg); }
+  .nav-links {
+    display: flex; align-items: center; gap: 2rem;
+    list-style: none;
+  }
+  .nav-links a {
+    font-size: 13px;
+    color: var(--text-muted);
+    text-decoration: none;
+    letter-spacing: 0.01em;
+    transition: color 0.15s;
+  }
+  .nav-links a:hover { color: var(--text); }
+  .nav-right { display: flex; align-items: center; gap: 12px; }
+  .nav-badge {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    padding: 3px 8px;
+    border: 1px solid var(--border-strong);
+    border-radius: 20px;
+    color: var(--text-muted);
+    display: flex; align-items: center; gap: 5px;
+  }
+  .live-dot {
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: #3d9e5f;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  /* HERO */
+  .hero {
+    padding: 3.5rem 2.5rem 2rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 2rem;
+    flex-wrap: wrap;
+  }
+  .hero-left { max-width: 560px; }
+  .hero-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    margin-bottom: 0.75rem;
+  }
+  .hero-title {
+    font-size: clamp(28px, 4vw, 42px);
+    font-weight: 300;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    color: var(--text);
+    margin-bottom: 0.75rem;
+  }
+  .hero-title em {
+    font-style: italic;
+    font-weight: 300;
+  }
+  .hero-sub {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.6;
+    max-width: 420px;
+  }
+  .hero-stats {
+    display: flex;
+    gap: 2rem;
+    flex-shrink: 0;
+  }
+  .stat-block { text-align: right; }
+  .stat-label {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    margin-bottom: 4px;
+  }
+  .stat-value {
+    font-size: 22px;
+    font-weight: 300;
+    letter-spacing: -0.03em;
+    color: var(--text);
+  }
+  .stat-value span { font-size: 13px; color: var(--text-muted); }
+
+  /* TOOLBAR */
+  .toolbar {
+    padding: 0.875rem 2.5rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    background: var(--surface);
+  }
+  .toolbar-left { display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap; }
+  .toolbar-right { display: flex; align-items: center; gap: 0.75rem; }
+
+  .legend { display: flex; align-items: center; gap: 10px; }
+  .legend-label {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    margin-right: 4px;
+  }
+  .legend-scale {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .legend-step {
+    height: 8px;
+    width: 22px;
+    border-radius: 2px;
+  }
+  .legend-val {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--text-faint);
+  }
+
+  .sort-group { display: flex; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .sort-btn {
+    font-size: 11px;
+    font-family: var(--font-sans);
+    padding: 5px 12px;
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: background 0.12s, color 0.12s;
+    letter-spacing: 0.01em;
+  }
+  .sort-btn + .sort-btn { border-left: 1px solid var(--border); }
+  .sort-btn.active { background: var(--text); color: var(--bg); }
+
+  .refresh-btn {
+    font-size: 11px;
+    font-family: var(--font-sans);
+    padding: 5px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    display: flex; align-items: center; gap: 5px;
+    transition: border-color 0.12s, color 0.12s;
+  }
+  .refresh-btn:hover { border-color: var(--border-strong); color: var(--text); }
+  .refresh-icon { font-size: 13px; transition: transform 0.4s; }
+  .refresh-btn.spinning .refresh-icon { animation: spin 0.6s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .size-group { display: flex; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .size-btn {
+    font-size: 11px; padding: 5px 10px;
+    background: transparent; border: none;
+    color: var(--text-muted); cursor: pointer;
+    transition: background 0.12s, color 0.12s;
+  }
+  .size-btn + .size-btn { border-left: 1px solid var(--border); }
+  .size-btn.active { background: var(--text); color: var(--bg); }
+
+  /* HEATMAP */
+  .heatmap-container {
+    padding: 1.25rem 2.5rem;
+  }
+  .heatmap {
+    display: grid;
+    gap: 4px;
+    grid-template-columns: repeat(auto-fill, minmax(var(--cell-min, 130px), 1fr));
+  }
+  .heatmap.size-sm { --cell-min: 95px; }
+  .heatmap.size-md { --cell-min: 130px; }
+  .heatmap.size-lg { --cell-min: 175px; }
+
+  .cell {
+    border-radius: var(--radius-lg);
+    padding: 10px 8px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100px;
+    cursor: pointer;
+    transition: transform 0.12s, filter 0.12s;
+    position: relative;
+    overflow: hidden;
+  }
+  .cell:hover { transform: scale(1.025); filter: brightness(1.06); }
+
+  .cell-logo-wrap {
+    width: 38px; height: 38px;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(255,255,255,0.18);
+    border-radius: 8px;
+    margin-bottom: 5px;
+    overflow: hidden;
+  }
+  .cell-logo { width: 30px; height: 30px; object-fit: contain; }
+  .cell-logo-fallback {
+    font-size: 9px; font-weight: 500;
+    color: rgba(255,255,255,0.9);
+    text-align: center; line-height: 1.2;
+    letter-spacing: 0.02em;
+  }
+
+  .cell-ticker {
+    font-size: 12px; font-weight: 500;
+    color: rgba(255,255,255,0.96);
+    letter-spacing: 0.01em;
+  }
+  .cell-name {
+    font-size: 8.5px;
+    color: rgba(255,255,255,0.6);
+    text-align: center;
+    max-width: 110px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    margin-top: 1px;
+  }
+  .cell-pct {
+    font-family: var(--font-mono);
+    font-size: 15px; font-weight: 400;
+    color: #fff;
+    margin-top: 4px;
+    letter-spacing: -0.02em;
+  }
+  .cell-price {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: rgba(255,255,255,0.65);
+    margin-top: 1px;
+  }
+
+  .loading-overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,0,0,0.22);
+    display: flex; align-items: center; justify-content: center;
+    border-radius: var(--radius-lg);
+  }
+  .spinner {
+    width: 14px; height: 14px;
+    border: 1.5px solid rgba(255,255,255,0.3);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+
+  /* STATUS */
+  .statusbar {
+    padding: 0.625rem 2.5rem;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .status-left { display: flex; align-items: center; gap: 8px; }
+  .status-text {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-faint);
+  }
+  .disclaimer {
+    font-size: 10px;
+    color: var(--text-faint);
+    font-family: var(--font-mono);
+  }
+
+  /* FOOTER */
+  footer {
+    padding: 2rem 2.5rem;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+  .footer-left {
+    font-size: 12px;
+    color: var(--text-faint);
+    line-height: 1.6;
+  }
+  .footer-links { display: flex; gap: 1.5rem; }
+  .footer-links a {
+    font-size: 11px;
+    color: var(--text-faint);
+    text-decoration: none;
+    letter-spacing: 0.02em;
+    transition: color 0.12s;
+  }
+  .footer-links a:hover { color: var(--text-muted); }
+
+  /* TOOLTIP */
+  .tooltip {
+    position: fixed;
+    pointer-events: none;
+    background: var(--text);
+    color: var(--bg);
+    font-size: 11px;
+    padding: 6px 10px;
+    border-radius: var(--radius);
+    z-index: 9999;
+    opacity: 0;
+    transition: opacity 0.12s;
+    font-family: var(--font-mono);
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+
+  .section-divider {
+    padding: 2.5rem 2.5rem 0.75rem;
+    display: flex; align-items: flex-end; justify-content: space-between;
+    gap: 1rem; flex-wrap: wrap;
+  }
+  .section-divider-line { border: none; border-top: 1px solid var(--border); margin: 0 2.5rem; }
+  .section-title { font-size: 20px; font-weight: 300; letter-spacing: -0.03em; color: var(--text); }
+  .section-title em { font-style: italic; }
+  .section-sub { font-size: 12px; color: var(--text-faint); font-family: var(--font-mono); margin-top: 3px; }
+  .section-badge {
+    font-size: 10px; font-family: var(--font-mono);
+    padding: 3px 9px; border-radius: 20px; border: 1px solid var(--border);
+    color: #b5860d; border-color: #d4a83a55; background: #fdf6e355;
+    display: flex; align-items: center; gap: 5px; white-space: nowrap;
+  }
+  .crypto-toolbar {
+    padding: 0.75rem 2.5rem; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 0.75rem; background: var(--surface);
+  }
+  .crypto-cell {
+    border-radius: var(--radius-lg); padding: 10px 8px 8px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 108px; cursor: pointer; position: relative; overflow: hidden;
+    transition: transform 0.12s, filter 0.12s;
+  }
+  .crypto-cell:hover { transform: scale(1.025); filter: brightness(1.06); }
+  .crypto-rank {
+    position: absolute; top: 6px; left: 7px;
+    font-family: var(--font-mono); font-size: 8px; color: rgba(255,255,255,0.4);
+  }
+  .crypto-icon { width: 36px; height: 36px; border-radius: 50%; margin-bottom: 4px; object-fit: contain; }
+  .crypto-icon-fallback {
+    width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,0.2);
+    display: flex; align-items: center; justify-content: center; font-size: 13px; margin-bottom: 4px;
+  }
+  .crypto-symbol { font-size: 12px; font-weight: 500; color: rgba(255,255,255,0.96); text-transform: uppercase; }
+  .crypto-name { font-size: 8.5px; color: rgba(255,255,255,0.6); text-align: center; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 1px; }
+  .crypto-pct { font-family: var(--font-mono); font-size: 15px; font-weight: 400; color: #fff; margin-top: 4px; letter-spacing: -0.02em; }
+  .crypto-price { font-family: var(--font-mono); font-size: 9px; color: rgba(255,255,255,0.65); margin-top: 1px; }
+  .crypto-statusbar {
+    padding: 0.5rem 2.5rem; border-top: 1px solid var(--border); background: var(--surface);
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;
+  }
+  @media (max-width: 640px) {
+    nav { padding: 0 1rem; }
+    .hero, .toolbar, .heatmap-container, .statusbar, footer,
+    .section-divider, .crypto-toolbar, .crypto-statusbar { padding-left: 1rem; padding-right: 1rem; }
+    .section-divider-line { margin: 0 1rem; }
+    .hero-stats { display: none; }
+    .nav-links { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-logo">
+    <div class="nav-logo-mark">
+      <svg viewBox="0 0 12 12"><path d="M6 1L11 6L6 11L1 6Z"/></svg>
+    </div>
+    AeroMarket
+  </a>
+  <ul class="nav-links">
+    <li><a href="#aero">Aérospatiale</a></li>
+    <li><a href="#crypto">Crypto</a></li>
+    <li><a href="#">Indices</a></li>
+    <li><a href="#">Actualités</a></li>
+  </ul>
+  <div class="nav-right">
+    <div class="nav-badge">
+      <span class="live-dot"></span>
+      <span id="nav-time">—</span>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-left">
+    <div class="hero-eyebrow">Marchés · Aérospatiale & Défense</div>
+    <h1 class="hero-title">Top 50 <em>compagnies</em><br>aérospatiales</h1>
+    <p class="hero-sub">Visualisation en temps réel des performances boursières des plus grandes entreprises du secteur aérospatial mondial, classées par capitalisation boursière.</p>
+  </div>
+  <div class="hero-stats">
+    <div class="stat-block">
+      <div class="stat-label">Compagnies</div>
+      <div class="stat-value">50 <span>titres</span></div>
+    </div>
+    <div class="stat-block">
+      <div class="stat-label">Hausse / Baisse</div>
+      <div class="stat-value" id="up-down-stat">— / —</div>
+    </div>
+    <div class="stat-block">
+      <div class="stat-label">Actualisation</div>
+      <div class="stat-value">5 <span>min</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- TOOLBAR -->
+<div class="toolbar">
+  <div class="toolbar-left">
+    <div class="legend">
+      <span class="legend-label">Variation</span>
+      <div class="legend-scale">
+        <span class="legend-val">&lt;−3%</span>
+        <div class="legend-step" style="background:#7f1d1d"></div>
+        <div class="legend-step" style="background:#c03030"></div>
+        <div class="legend-step" style="background:#e88080"></div>
+        <div class="legend-step" style="background:#aad4b5"></div>
+        <div class="legend-step" style="background:#2d7a4f"></div>
+        <div class="legend-step" style="background:#1a4731"></div>
+        <span class="legend-val">&gt;+3%</span>
+      </div>
+    </div>
+    <div class="sort-group">
+      <button class="sort-btn active" id="btn-mcap" onclick="setSort('mcap')">Cap. bours.</button>
+      <button class="sort-btn" id="btn-pct" onclick="setSort('pct')">Variation</button>
+      <button class="sort-btn" id="btn-alpha" onclick="setSort('alpha')">Alphabétique</button>
+    </div>
+    <div class="sort-group">
+      <button class="sort-btn active" id="filter-all" onclick="setFilter('all')">Tous</button>
+      <button class="sort-btn" id="filter-US" onclick="setFilter('US')">🇺🇸 US</button>
+      <button class="sort-btn" id="filter-EU" onclick="setFilter('EU')">🇪🇺 Europe</button>
+    </div>
+  </div>
+  <div class="toolbar-right">
+    <div class="size-group">
+      <button class="size-btn" id="sz-sm" onclick="setSize('sm')">S</button>
+      <button class="size-btn active" id="sz-md" onclick="setSize('md')">M</button>
+      <button class="size-btn" id="sz-lg" onclick="setSize('lg')">L</button>
+    </div>
+    <button class="refresh-btn" id="refresh-btn" onclick="fetchAllQuotes()">
+      <span class="refresh-icon">↻</span> Actualiser
+    </button>
+  </div>
+</div>
+
+<!-- HEATMAP -->
+<div class="heatmap-container" id="aero">
+  <div class="heatmap size-md" id="heatmap"></div>
+</div>
+
+<!-- STATUS BAR -->
+<div class="statusbar">
+  <div class="status-left">
+    <span class="live-dot"></span>
+    <span class="status-text" id="status-text">Chargement des données...</span>
+  </div>
+  <span class="disclaimer">Cours indicatifs · Données différées ~15 min · Source: Finnhub</span>
+</div>
+
+<!-- CRYPTO SECTION -->
+<hr class="section-divider-line" id="crypto">
+<div class="section-divider">
+  <div>
+    <div class="section-title">Top 30 <em>cryptomonnaies</em></div>
+    <div class="section-sub">Par capitalisation de marché · Variation 24h · Source: CoinGecko</div>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+    <div class="section-badge">
+      <span class="live-dot" style="background:#d4a83a"></span>
+      Temps réel · CoinGecko
+    </div>
+    <button class="refresh-btn" id="crypto-refresh-btn" onclick="fetchCryptoData()">
+      <span class="refresh-icon" id="crypto-refresh-icon">↻</span> Actualiser
+    </button>
+  </div>
+</div>
+
+<div class="crypto-toolbar">
+  <div class="toolbar-left">
+    <div class="sort-group">
+      <button class="sort-btn active" id="csort-mcap" onclick="setCryptoSort('mcap')">Cap. marché</button>
+      <button class="sort-btn" id="csort-pct" onclick="setCryptoSort('pct')">Variation 24h</button>
+      <button class="sort-btn" id="csort-alpha" onclick="setCryptoSort('alpha')">Alphabétique</button>
+    </div>
+  </div>
+  <div class="toolbar-right">
+    <div class="size-group">
+      <button class="size-btn" id="csz-sm" onclick="setCryptoSize('sm')">S</button>
+      <button class="size-btn active" id="csz-md" onclick="setCryptoSize('md')">M</button>
+      <button class="size-btn" id="csz-lg" onclick="setCryptoSize('lg')">L</button>
+    </div>
+  </div>
+</div>
+
+<div class="heatmap-container">
+  <div class="heatmap size-md" id="crypto-heatmap"></div>
+</div>
+
+<div class="crypto-statusbar">
+  <div class="status-left">
+    <span class="live-dot" style="background:#d4a83a"></span>
+    <span class="status-text" id="crypto-status">Chargement des cryptos...</span>
+  </div>
+  <span class="disclaimer">Données en temps réel · CoinGecko API · Mise à jour toutes les 2 min</span>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-left">
+    © 2025 AeroMarket — Données fournies à titre informatif uniquement.<br>
+    Ce site ne constitue pas un conseil en investissement.
+  </div>
+  <div class="footer-links">
+    <a href="#">À propos</a>
+    <a href="#">Méthodologie</a>
+    <a href="#">Sources</a>
+    <a href="#">Contact</a>
+  </div>
+</footer>
+
+<!-- TOOLTIP -->
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+const FINNHUB_KEY = 'd0s7b5hr01qhkgm8tqb0d0s7b5hr01qhkgm8tqbg';
+
+const COMPANIES = [
+  { ticker: 'PLTR', name: 'Palantir Technologies', mcap: 210, region: 'US' },
+  { ticker: 'GE', name: 'GE Aerospace', mcap: 195, region: 'US' },
+  { ticker: 'RTX', name: 'RTX Corporation', mcap: 160, region: 'US' },
+  { ticker: 'AIR.PA', name: 'Airbus SE', mcap: 127, region: 'EU' },
+  { ticker: 'BA', name: 'Boeing', mcap: 120, region: 'US' },
+  { ticker: 'LMT', name: 'Lockheed Martin', mcap: 115, region: 'US' },
+  { ticker: 'RHM.DE', name: 'Rheinmetall AG', mcap: 78, region: 'EU' },
+  { ticker: 'GD', name: 'General Dynamics', mcap: 77, region: 'US' },
+  { ticker: 'SAF.PA', name: 'Safran SA', mcap: 70, region: 'EU' },
+  { ticker: 'TDG', name: 'TransDigm Group', mcap: 70, region: 'US' },
+  { ticker: 'NOC', name: 'Northrop Grumman', mcap: 68, region: 'US' },
+  { ticker: 'BA.L', name: 'BAE Systems', mcap: 45, region: 'EU' },
+  { ticker: 'RR.L', name: 'Rolls-Royce Holdings', mcap: 40, region: 'EU' },
+  { ticker: 'AXON', name: 'Axon Enterprise', mcap: 34, region: 'US' },
+  { ticker: 'HO.PA', name: 'Thales SA', mcap: 28, region: 'EU' },
+  { ticker: 'HEICO', name: 'HEICO Corp', mcap: 27, region: 'US' },
+  { ticker: 'LDOS', name: 'Leidos Holdings', mcap: 22, region: 'US' },
+  { ticker: 'TDY', name: 'Teledyne Technologies', mcap: 20, region: 'US' },
+  { ticker: 'LDO.MI', name: 'Leonardo SpA', mcap: 18, region: 'EU' },
+  { ticker: 'TXT', name: 'Textron', mcap: 14, region: 'US' },
+  { ticker: 'RKLB', name: 'Rocket Lab USA', mcap: 10, region: 'US' },
+  { ticker: 'HII', name: 'Huntington Ingalls', mcap: 10, region: 'US' },
+  { ticker: 'BWXT', name: 'BWX Technologies', mcap: 10, region: 'US' },
+  { ticker: 'CW', name: 'Curtiss-Wright', mcap: 9, region: 'US' },
+  { ticker: 'ESLT', name: 'Elbit Systems', mcap: 9, region: 'US' },
+  { ticker: 'PSN', name: 'Parsons Corporation', mcap: 8, region: 'US' },
+  { ticker: 'DRS', name: 'Leonardo DRS', mcap: 8, region: 'US' },
+  { ticker: 'CACI', name: 'CACI International', mcap: 8, region: 'US' },
+  { ticker: 'SAIC', name: 'Science Applications', mcap: 6, region: 'US' },
+  { ticker: 'KTOS', name: 'Kratos Defense', mcap: 6, region: 'US' },
+  { ticker: 'ERJ', name: 'Embraer', mcap: 5, region: 'US' },
+  { ticker: 'CAE', name: 'CAE Inc', mcap: 5, region: 'US' },
+  { ticker: 'JOBY', name: 'Joby Aviation', mcap: 5, region: 'US' },
+  { ticker: 'AJRD', name: 'Aerojet Rocketdyne', mcap: 5, region: 'US' },
+  { ticker: 'ASTS', name: 'AST SpaceMobile', mcap: 4, region: 'US' },
+  { ticker: 'AVAV', name: 'AeroVironment', mcap: 4, region: 'US' },
+  { ticker: 'MOOG', name: 'Moog Inc', mcap: 4, region: 'US' },
+  { ticker: 'HXL', name: 'Hexcel Corp', mcap: 3, region: 'US' },
+  { ticker: 'SPR', name: 'Spirit AeroSystems', mcap: 3, region: 'US' },
+  { ticker: 'VSAT', name: 'Viasat', mcap: 2.5, region: 'US' },
+  { ticker: 'MRCY', name: 'Mercury Systems', mcap: 2, region: 'US' },
+  { ticker: 'ACHR', name: 'Archer Aviation', mcap: 1.5, region: 'US' },
+  { ticker: 'EVEX', name: 'Eve Holding', mcap: 1, region: 'US' },
+  { ticker: 'ATRO', name: 'Astronics Corp', mcap: 0.7, region: 'US' },
+  { ticker: 'RDW', name: 'Redwire Corp', mcap: 0.4, region: 'US' },
+  { ticker: 'SPCE', name: 'Virgin Galactic', mcap: 0.3, region: 'US' },
+  { ticker: 'KRNT', name: 'Kornit Digital', mcap: 0.8, region: 'US' },
+  { ticker: 'LILM', name: 'Lilium NV', mcap: 0.2, region: 'US' },
+  { ticker: 'MNTS', name: 'Momentus Inc', mcap: 0.1, region: 'US' },
+  { ticker: 'ASTR', name: 'Astra Space', mcap: 0.1, region: 'US' },
+];
+
+const DOMAIN_MAP = {
+  'PLTR':'palantir.com','GE':'ge.com','RTX':'rtx.com','BA':'boeing.com',
+  'LMT':'lockheedmartin.com','GD':'gd.com','SAF.PA':'safran.com','TDG':'transdigm.com',
+  'NOC':'northropgrumman.com','HEICO':'heico.com','LDOS':'leidos.com','TDY':'teledyne.com',
+  'AXON':'axon.com','HII':'hii.com','TXT':'textron.com','BWXT':'bwxt.com',
+  'CW':'curtisswright.com','ESLT':'elbitsystems.com','PSN':'parsons.com',
+  'DRS':'leonardodrs.com','CACI':'caci.com','SAIC':'saic.com','KTOS':'kratosdefense.com',
+  'RKLB':'rocketlabusa.com','ERJ':'embraer.com','CAE':'cae.com','JOBY':'jobyaviation.com',
+  'AJRD':'aerojetrocketdyne.com','AVAV':'avinc.com','MOOG':'moog.com','HXL':'hexcel.com',
+  'SPR':'spiritaero.com','MRCY':'mrcy.com','ACHR':'archer.com',
+  'ATRO':'astronics.com','EVEX':'eveairmobility.com','SPCE':'virgingalactic.com',
+  'VSAT':'viasat.com','ASTS':'ast-science.com','RDW':'redwirespace.com',
+  'AIR.PA':'airbus.com','RHM.DE':'rheinmetall.com','BA.L':'baesystems.com',
+  'RR.L':'rolls-royce.com','HO.PA':'thalesgroup.com','LDO.MI':'leonardocompany.com',
+  'SAF.PA':'safran.com',
+};
+
+let quotesData = {};
+let sortMode = 'mcap';
+let sizeMode = 'md';
+
+function getColor(pct) {
+  if (pct === null || pct === undefined) return '#5a5955';
+  if (pct < -3) return '#7f1d1d';
+  if (pct < -2) return '#991f1f';
+  if (pct < -1) return '#c03030';
+  if (pct < -0.1) return '#d96060';
+  if (pct < 0.1) return '#6b6a66';
+  if (pct < 1) return '#4a8c62';
+  if (pct < 2) return '#2d7a4f';
+  if (pct < 3) return '#1f6040';
+  return '#14472e';
+}
+
+function formatPct(v) {
+  if (v === null || v === undefined) return '—';
+  return (v >= 0 ? '+' : '') + v.toFixed(2) + '%';
+}
+
+function formatPrice(v) {
+  if (!v) return '';
+  return v >= 1000 ? '$' + v.toFixed(0) : '$' + v.toFixed(2);
+}
+
+function formatMcap(v) {
+  if (v >= 100) return (v).toFixed(0) + 'B';
+  if (v >= 1) return v.toFixed(1) + 'B';
+  return (v * 1000).toFixed(0) + 'M';
+}
+
+function getDomain(ticker) {
+  if (DOMAIN_MAP[ticker]) return DOMAIN_MAP[ticker];
+  const base = ticker.replace(/\.[A-Z]+$/, '');
+  if (DOMAIN_MAP[base]) return DOMAIN_MAP[base];
+  return base.toLowerCase() + '.com';
+}
+
+function getDisplayTicker(ticker) {
+  return ticker.replace(/\.(PA|DE|L|MI|ST)$/, '');
+}
+
+let filterRegion = 'all';
+
+function setFilter(region) {
+  filterRegion = region;
+  ['all','US','EU'].forEach(r => {
+    document.getElementById('filter-' + r)?.classList.toggle('active', r === region);
+  });
+  renderHeatmap();
+}
+
+function getSortedCompanies() {
+  let arr = [...COMPANIES];
+  if (filterRegion !== 'all') arr = arr.filter(c => c.region === filterRegion);
+  if (sortMode === 'mcap') arr.sort((a, b) => b.mcap - a.mcap);
+  else if (sortMode === 'pct') arr.sort((a, b) => {
+    const pa = quotesData[a.ticker]?.dp ?? -999;
+    const pb = quotesData[b.ticker]?.dp ?? -999;
+    return pb - pa;
+  });
+  else arr.sort((a, b) => a.ticker.localeCompare(b.ticker));
+  return arr;
+}
+
+function buildCell(company) {
+  const q = quotesData[company.ticker];
+  const pct = q && !q._loading ? q.dp : null;
+  const price = q && !q._loading ? q.c : null;
+  const loading = q && q._loading;
+  const color = loading ? '#4a4945' : getColor(pct);
+  const id = 'cell-' + company.ticker;
+
+  const div = document.createElement('div');
+  div.className = 'cell';
+  div.id = id;
+  div.style.background = color;
+
+  div.addEventListener('mouseenter', (e) => showTooltip(e, company, q));
+  div.addEventListener('mousemove', moveTooltip);
+  div.addEventListener('mouseleave', hideTooltip);
+
+  // Logo
+  const wrap = document.createElement('div');
+  wrap.className = 'cell-logo-wrap';
+
+  const img = document.createElement('img');
+  img.className = 'cell-logo';
+  img.src = `https://logo.clearbit.com/${getDomain(company.ticker)}`;
+  img.alt = company.ticker;
+
+  const fallback = document.createElement('div');
+  fallback.className = 'cell-logo-fallback';
+  fallback.textContent = getDisplayTicker(company.ticker).substring(0, 4);
+  fallback.style.display = 'none';
+
+  img.onerror = () => { img.style.display = 'none'; fallback.style.display = 'flex'; };
+  wrap.appendChild(img);
+  wrap.appendChild(fallback);
+
+  const ticker = document.createElement('div');
+  ticker.className = 'cell-ticker';
+  ticker.textContent = getDisplayTicker(company.ticker);
+
+  const name = document.createElement('div');
+  name.className = 'cell-name';
+  name.textContent = company.name;
+
+  const pctEl = document.createElement('div');
+  pctEl.className = 'cell-pct';
+  pctEl.textContent = loading ? '…' : formatPct(pct);
+
+  const priceEl = document.createElement('div');
+  priceEl.className = 'cell-price';
+  priceEl.textContent = loading ? '' : formatPrice(price);
+
+  div.appendChild(wrap);
+  div.appendChild(ticker);
+  div.appendChild(name);
+  div.appendChild(pctEl);
+  div.appendChild(priceEl);
+
+  if (loading) {
+    const ov = document.createElement('div');
+    ov.className = 'loading-overlay';
+    ov.innerHTML = '<div class="spinner"></div>';
+    div.appendChild(ov);
+  }
+
+  return div;
+}
+
+function renderHeatmap() {
+  const container = document.getElementById('heatmap');
+  container.innerHTML = '';
+  getSortedCompanies().forEach(c => container.appendChild(buildCell(c)));
+}
+
+function updateCellInPlace(ticker) {
+  const existing = document.getElementById('cell-' + ticker);
+  const company = COMPANIES.find(c => c.ticker === ticker);
+  if (existing && company) existing.replaceWith(buildCell(company));
+}
+
+function updateStats() {
+  let up = 0, down = 0;
+  COMPANIES.forEach(c => {
+    const q = quotesData[c.ticker];
+    if (q && !q._loading && q.dp !== undefined) {
+      if (q.dp >= 0) up++; else down++;
+    }
+  });
+  document.getElementById('up-down-stat').innerHTML = `<span style="color:#2d7a4f">${up}</span> / <span style="color:#c03030">${down}</span>`;
+}
+
+async function fetchQuote(ticker) {
+  quotesData[ticker] = { _loading: true };
+  updateCellInPlace(ticker);
+  try {
+    const r = await fetch(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(ticker)}&token=${FINNHUB_KEY}`);
+    const d = await r.json();
+    if (d && d.c && d.c > 0) quotesData[ticker] = { c: d.c, dp: d.dp, d: d.d, pc: d.pc };
+    else quotesData[ticker] = null;
+  } catch {
+    quotesData[ticker] = null;
+  }
+  updateCellInPlace(ticker);
+  updateStats();
+}
+
+async function fetchAllQuotes() {
+  const btn = document.getElementById('refresh-btn');
+  btn.classList.add('spinning');
+  document.getElementById('status-text').textContent = 'Mise à jour des cours en cours...';
+
+  const tickers = COMPANIES.map(c => c.ticker);
+  const batchSize = 6;
+  for (let i = 0; i < tickers.length; i += batchSize) {
+    const batch = tickers.slice(i, i + batchSize);
+    await Promise.all(batch.map(t => fetchQuote(t)));
+    if (i + batchSize < tickers.length) await new Promise(r => setTimeout(r, 350));
+  }
+
+  btn.classList.remove('spinning');
+  const loaded = Object.values(quotesData).filter(v => v && !v._loading && v.c).length;
+  const now = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  document.getElementById('status-text').textContent = `${loaded} cours chargés — mise à jour : ${now}`;
+  if (sortMode === 'pct') renderHeatmap();
+}
+
+function setSort(mode) {
+  sortMode = mode;
+  ['mcap','pct','alpha'].forEach(m => {
+    document.getElementById('btn-' + m)?.classList.toggle('active', m === mode);
+  });
+  renderHeatmap();
+}
+
+function setSize(sz) {
+  sizeMode = sz;
+  ['sm','md','lg'].forEach(s => {
+    document.getElementById('sz-' + s).classList.toggle('active', s === sz);
+  });
+  const hm = document.getElementById('heatmap');
+  hm.className = 'heatmap size-' + sz;
+}
+
+// Tooltip
+function showTooltip(e, company, q) {
+  const tt = document.getElementById('tooltip');
+  const pct = q && !q._loading ? q.dp : null;
+  const price = q && !q._loading ? q.c : null;
+  const pc = q && !q._loading ? q.pc : null;
+  tt.innerHTML = `
+    <strong>${company.ticker}</strong> · ${company.name} ${company.region === 'EU' ? '🇪🇺' : '🇺🇸'}<br>
+    Prix: ${formatPrice(price) || '—'} &nbsp;|&nbsp; Variation: ${formatPct(pct)}<br>
+    Clôture préc.: ${pc ? formatPrice(pc) : '—'} &nbsp;|&nbsp; Cap. bours.: ~${formatMcap(company.mcap)}
+  `;
+  tt.style.opacity = '1';
+  moveTooltip(e);
+}
+function moveTooltip(e) {
+  const tt = document.getElementById('tooltip');
+  tt.style.left = (e.clientX + 14) + 'px';
+  tt.style.top = (e.clientY - 40) + 'px';
+}
+function hideTooltip() {
+  document.getElementById('tooltip').style.opacity = '0';
+}
+
+// ─── CRYPTO ───────────────────────────────────────────────
+const CRYPTO_IDS = [
+  'bitcoin','ethereum','tether','binancecoin','solana',
+  'ripple','usd-coin','staked-ether','dogecoin','cardano',
+  'tron','avalanche-2','chainlink','shiba-inu','polkadot',
+  'bitcoin-cash','near','uniswap','litecoin','internet-computer',
+  'dai','fetch-ai','aptos','monero','stellar',
+  'ethereum-classic','okb','hedera-hashgraph','filecoin','immutable-x'
+];
+
+const CRYPTO_EMOJI = {
+  bitcoin:'₿', ethereum:'Ξ', tether:'₮', binancecoin:'B', solana:'◎',
+  ripple:'✕', dogecoin:'Ð', cardano:'₳', polkadot:'●', litecoin:'Ł',
+  monero:'ɱ', stellar:'✦', chainlink:'⬡',
+};
+
+let cryptoData = [];
+let cryptoSortMode = 'mcap';
+let cryptoSizeMode = 'md';
+
+function getCryptoColor(pct) {
+  if (pct === null || pct === undefined) return '#5a5955';
+  if (pct < -6) return '#7f1d1d';
+  if (pct < -3) return '#991f1f';
+  if (pct < -1) return '#c03030';
+  if (pct < -0.1) return '#d96060';
+  if (pct < 0.1) return '#6b6a66';
+  if (pct < 1) return '#4a8c62';
+  if (pct < 3) return '#2d7a4f';
+  if (pct < 6) return '#1f6040';
+  return '#14472e';
+}
+
+function formatCryptoPrice(v) {
+  if (!v && v !== 0) return '—';
+  if (v >= 1000) return '$' + v.toLocaleString('fr-FR', {maximumFractionDigits: 0});
+  if (v >= 1) return '$' + v.toFixed(2);
+  if (v >= 0.01) return '$' + v.toFixed(4);
+  return '$' + v.toFixed(6);
+}
+
+function formatCryptoMcap(v) {
+  if (!v) return '—';
+  if (v >= 1e12) return '$' + (v / 1e12).toFixed(2) + 'T';
+  if (v >= 1e9) return '$' + (v / 1e9).toFixed(1) + 'B';
+  if (v >= 1e6) return '$' + (v / 1e6).toFixed(0) + 'M';
+  return '$' + v.toFixed(0);
+}
+
+function getSortedCryptos() {
+  let arr = [...cryptoData];
+  if (cryptoSortMode === 'mcap') arr.sort((a, b) => (b.market_cap || 0) - (a.market_cap || 0));
+  else if (cryptoSortMode === 'pct') arr.sort((a, b) => (b.price_change_percentage_24h || 0) - (a.price_change_percentage_24h || 0));
+  else arr.sort((a, b) => a.name.localeCompare(b.name));
+  return arr;
+}
+
+function buildCryptoCell(coin, rank) {
+  const pct = coin.price_change_percentage_24h;
+  const color = getCryptoColor(pct);
+
+  const div = document.createElement('div');
+  div.className = 'crypto-cell';
+  div.style.background = color;
+  div.id = 'crypto-cell-' + coin.id;
+
+  div.addEventListener('mouseenter', (e) => showCryptoTooltip(e, coin, rank));
+  div.addEventListener('mousemove', moveTooltip);
+  div.addEventListener('mouseleave', hideTooltip);
+
+  const rankEl = document.createElement('div');
+  rankEl.className = 'crypto-rank';
+  rankEl.textContent = '#' + rank;
+
+  const img = document.createElement('img');
+  img.className = 'crypto-icon';
+  img.src = coin.image || '';
+  img.alt = coin.symbol;
+
+  const fallback = document.createElement('div');
+  fallback.className = 'crypto-icon-fallback';
+  fallback.textContent = CRYPTO_EMOJI[coin.id] || coin.symbol?.charAt(0).toUpperCase() || '?';
+  fallback.style.display = 'none';
+  img.onerror = () => { img.style.display = 'none'; fallback.style.display = 'flex'; };
+
+  const sym = document.createElement('div');
+  sym.className = 'crypto-symbol';
+  sym.textContent = coin.symbol;
+
+  const name = document.createElement('div');
+  name.className = 'crypto-name';
+  name.textContent = coin.name;
+
+  const pctEl = document.createElement('div');
+  pctEl.className = 'crypto-pct';
+  pctEl.textContent = pct !== null && pct !== undefined ? (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%' : '—';
+
+  const priceEl = document.createElement('div');
+  priceEl.className = 'crypto-price';
+  priceEl.textContent = formatCryptoPrice(coin.current_price);
+
+  div.appendChild(rankEl);
+  div.appendChild(img);
+  div.appendChild(fallback);
+  div.appendChild(sym);
+  div.appendChild(name);
+  div.appendChild(pctEl);
+  div.appendChild(priceEl);
+
+  return div;
+}
+
+function renderCryptoHeatmap() {
+  const container = document.getElementById('crypto-heatmap');
+  container.innerHTML = '';
+  const sorted = getSortedCryptos();
+  sorted.forEach((coin, i) => container.appendChild(buildCryptoCell(coin, i + 1)));
+}
+
+async function fetchCryptoData() {
+  const btn = document.getElementById('crypto-refresh-btn');
+  const icon = document.getElementById('crypto-refresh-icon');
+  btn.classList.add('spinning');
+  icon.style.animation = 'spin 0.6s linear infinite';
+  document.getElementById('crypto-status').textContent = 'Chargement des données CoinGecko...';
+
+  try {
+    const ids = CRYPTO_IDS.join(',');
+    const url = `https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=${ids}&order=market_cap_desc&per_page=30&page=1&price_change_percentage=24h`;
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const data = await r.json();
+    cryptoData = data;
+    renderCryptoHeatmap();
+
+    const up = data.filter(c => (c.price_change_percentage_24h || 0) >= 0).length;
+    const down = data.length - up;
+    const now = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    document.getElementById('crypto-status').textContent = `${data.length} cryptos chargées — hausse: ${up} / baisse: ${down} — mise à jour : ${now}`;
+  } catch(e) {
+    document.getElementById('crypto-status').textContent = 'Erreur de chargement — ' + e.message + ' (limite API CoinGecko peut-être atteinte, réessayez dans 1 min)';
+  }
+
+  btn.classList.remove('spinning');
+  icon.style.animation = '';
+}
+
+function setCryptoSort(mode) {
+  cryptoSortMode = mode;
+  ['mcap','pct','alpha'].forEach(m => {
+    document.getElementById('csort-' + m)?.classList.toggle('active', m === mode);
+  });
+  renderCryptoHeatmap();
+}
+
+function setCryptoSize(sz) {
+  cryptoSizeMode = sz;
+  ['sm','md','lg'].forEach(s => {
+    document.getElementById('csz-' + s).classList.toggle('active', s === sz);
+  });
+  document.getElementById('crypto-heatmap').className = 'heatmap size-' + sz;
+}
+
+function showCryptoTooltip(e, coin, rank) {
+  const tt = document.getElementById('tooltip');
+  const pct = coin.price_change_percentage_24h;
+  tt.innerHTML = `
+    <strong>${coin.name}</strong> (${coin.symbol?.toUpperCase()}) · Rang #${rank}<br>
+    Prix: ${formatCryptoPrice(coin.current_price)} &nbsp;|&nbsp; Var. 24h: ${pct !== null && pct !== undefined ? (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%' : '—'}<br>
+    Vol. 24h: ${formatCryptoMcap(coin.total_volume)} &nbsp;|&nbsp; Cap. marché: ${formatCryptoMcap(coin.market_cap)}
+  `;
+  tt.style.opacity = '1';
+  moveTooltip(e);
+}
+
+// Init crypto
+fetchCryptoData();
+setInterval(fetchCryptoData, 2 * 60 * 1000);
+
+// Clock
+function updateClock() {
+  const now = new Date();
+  document.getElementById('nav-time').textContent = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// Auto-refresh every 5 min
+setInterval(fetchAllQuotes, 5 * 60 * 1000);
+
+// Init
+renderHeatmap();
+fetchAllQuotes();
+</script>
+</body>
+</html>
